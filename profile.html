@@ -4,33 +4,52 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#210b3d">
 <title>الملف الشخصي - ياسمين الشام</title>
+
 <style>
 * {
   box-sizing: border-box;
 }
-body {
+
+html, body {
   margin: 0;
   padding: 0;
+  min-height: 100%;
   background: #210b3d;
   font-family: Arial, sans-serif;
 }
-.profile {
+
+body {
+  display: flex;
+  justify-content: center;
+}
+
+.profile-container {
   width: 100%;
   max-width: 500px;
-  margin: auto;
+  min-height: 100vh;
+  background: linear-gradient(160deg,#210b3d,#6732a0);
 }
-.profile img {
+
+.profile-image {
   display: block;
   width: 100%;
   height: auto;
+  object-fit: contain;
 }
 </style>
 </head>
+
 <body>
-<div class="profile">
-  <img src="profile-design.png"
-       alt="واجهة الملف الشخصي ياسمين الشام">
-</div>
+
+<main class="profile-container">
+  <img
+    class="profile-image"
+    src="a_glossy_luxurious_mobile_app_profile_screen_in_a.png"
+    alt="الملف الشخصي لتطبيق ياسمين الشام"
+  >
+</main>
+
 </body>
 </html>
