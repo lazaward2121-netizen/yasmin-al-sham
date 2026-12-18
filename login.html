@@ -10,11 +10,22 @@
 body {
   background: linear-gradient(160deg,#210b3d,#6732a0);
   color: white;
-  font-family: Arial;
+  font-family: Arial, sans-serif;
   text-align: center;
   padding: 30px 15px;
+  margin: 0;
+  min-height: 100vh;
+  box-sizing: border-box;
 }
-h1 { color: #f4d47b; }
+
+h1 {
+  color: #f4d47b;
+  margin-top: 35px;
+}
+
+h2 {
+  color: white;
+}
 
 input, select {
   display: block;
@@ -29,6 +40,7 @@ input, select {
 
 button {
   background: #e8c46d;
+  color: #210b3d;
   border: 0;
   border-radius: 25px;
   padding: 14px 30px;
@@ -42,8 +54,16 @@ button:disabled {
   cursor: not-allowed;
 }
 
-a { color: #e8c477; }
-#message { color: #f4d47b; }
+a {
+  color: #e8c477;
+}
+
+#message {
+  color: #f4d47b;
+  overflow-wrap: anywhere;
+  padding: 10px;
+}
+
 </style>
 </head>
 
@@ -65,26 +85,37 @@ a { color: #e8c477; }
 <option value="+20">مصر +20</option>
 </select>
 
-<input type="tel" id="phone" placeholder="رقم الهاتف" disabled>
-<input type="password" id="password" placeholder="كلمة المرور" disabled>
+<input type="tel" id="phone"
+placeholder="رقم الهاتف" disabled>
+
+<input type="password" id="password"
+placeholder="كلمة المرور" disabled>
 
 <p>تسجيل الدخول برقم الهاتف قيد التجهيز.</p>
 
-<button id="loginButton" disabled>دخول الهاتف (قريباً)</button>
+<button id="loginButton" disabled>
+دخول الهاتف (قريباً)
+</button>
 
 <p>أو سجل الدخول باستخدام</p>
 
-<button id="googleLogin">تسجيل الدخول باستخدام Google</button>
+<button id="googleLogin">
+تسجيل الدخول باستخدام Google
+</button>
 
-<button id="facebookLogin">Facebook (قريباً)</button>
+<button id="facebookLogin">
+Facebook (قريباً)
+</button>
 
 <p id="message"></p>
 
-<p>ليس لديك حساب؟
+<p>
+ليس لديك حساب؟
 <a href="register.html">إنشاء حساب جديد</a>
 </p>
 
 <script type="module">
+
 import { initializeApp }
 from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 
@@ -92,8 +123,11 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  setPersistence,
+  browserLocalPersistence,
   onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+}
+from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCVhMGslHnQ81vwiHuTmmSukxsLJ_gQfhI",
@@ -106,36 +140,86 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+
 const provider = new GoogleAuthProvider();
+
+provider.setCustomParameters({
+  prompt: "select_account"
+});
 
 const message = document.getElementById("message");
 const googleButton = document.getElementById("googleLogin");
 
+let navigating = false;
+
+function showError(error) {
+  console.error("Firebase Login Error:", error);
+
+  const errors = {
+    "auth/popup-closed-by-user":
+      "أغلقت نافذة تسجيل الدخول قبل إكمال العملية.",
+
+    "auth/popup-blocked":
+      "المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة.",
+
+    "auth/unauthorized-domain":
+      "النطاق غير مصرح به في إعدادات Firebase.",
+
+    "auth/account-exists-with-different-credential":
+      "هذا البريد مسجل بطريقة دخول مختلفة.",
+
+    "auth/network-request-failed":
+      "تحقق من اتصال الإنترنت وحاول مجدداً.",
+
+    "auth/invalid-credential":
+      "بيانات اعتماد Google غير صالحة. يجب فحص إعدادات OAuth."
+  };
+
+  message.textContent =
+    errors[error.code] ||
+    "تعذر تسجيل الدخول: " + error.code;
+}
+
 googleButton.addEventListener("click", async () => {
+
+  if (navigating) return;
+
   try {
     googleButton.disabled = true;
-    message.textContent = "جارٍ تحويلك إلى Google...";
-const result = await signInWithPopup(auth, provider);
-if (result.user) {
-  window.location.replace("home.html");
-}
+    message.textContent = "جارٍ الاتصال بحساب Google...";
+
+    await setPersistence(auth, browserLocalPersistence);
+
+    const result = await signInWithPopup(auth, provider);
+
+    if (result.user) {
+      navigating = true;
+      message.textContent = "تم تسجيل الدخول بنجاح ❤️";
+      window.location.replace("home.html");
+    }
+
   } catch (error) {
+    showError(error);
     googleButton.disabled = false;
-  message.textContent = "رمز الخطأ: " + error.code +
-" | التفاصيل: " + error.message;
-console.error(error);
   }
+
 });
 
 onAuthStateChanged(auth, (user) => {
-  if (user) {
+
+  if (user && !navigating) {
+    navigating = true;
     window.location.replace("home.html");
   }
+
 });
 
-document.getElementById("facebookLogin").addEventListener("click", () => {
-  message.textContent = "تسجيل Facebook سيكون متاحاً لاحقاً.";
+document.getElementById("facebookLogin")
+.addEventListener("click", () => {
+  message.textContent =
+    "تسجيل الدخول باستخدام Facebook سيكون متاحاً لاحقاً.";
 });
+
 </script>
 
 </body>
